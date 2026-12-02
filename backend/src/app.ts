@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { crearRouterPlanificar } from './routes/planificar';
 import { crearRouterProcesos } from './routes/procesos';
 import { Proceso, procesosIniciales } from './models/proceso';
+import { crearRouterMemoria } from './routes/memoria';
 
 const app = express();
 const server = http.createServer(app);
@@ -25,6 +26,7 @@ const procesos: Proceso[] = [...procesosIniciales];
 // Rutas de la API (Edin y Gerardo)
 app.use('/', crearRouterProcesos(procesos, io));
 app.use('/', crearRouterPlanificar(procesos, io));
+app.use(crearRouterMemoria(procesos));
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
