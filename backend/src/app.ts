@@ -6,6 +6,7 @@ import { crearRouterPlanificar } from './routes/planificar';
 import { crearRouterProcesos } from './routes/procesos';
 import { Proceso, procesosIniciales } from './models/proceso';
 import { crearRouterMemoria } from './routes/memoria';
+import { crearRouterArchivos } from './routes/archivos';
 
 const app = express();
 const server = http.createServer(app);
@@ -27,6 +28,7 @@ const procesos: Proceso[] = [...procesosIniciales];
 app.use('/', crearRouterProcesos(procesos, io));
 app.use('/', crearRouterPlanificar(procesos, io));
 app.use(crearRouterMemoria(procesos));
+app.use(crearRouterArchivos());
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
