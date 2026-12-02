@@ -1,6 +1,7 @@
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
+import path from 'path';
 import { Server } from 'socket.io';
 import { crearRouterPlanificar } from './routes/planificar';
 import { crearRouterProcesos } from './routes/procesos';
@@ -31,6 +32,7 @@ app.use('/', crearRouterPlanificar(procesos, io));
 app.use(crearRouterMemoria(procesos));
 app.use(crearRouterArchivos());
 app.use(crearRouterAlertas(procesos));
+app.use(express.static(path.join(__dirname, '../../frontend')));
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
