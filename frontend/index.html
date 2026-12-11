@@ -3,390 +3,398 @@
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>SentinelOS • Monitor & Simulador de SO</title>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <title>SentinelOS • Kernel Monitor</title>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script id="tailwind-config">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
     tailwind.config = {
       darkMode: "class",
       theme: {
         extend: {
-          colors: {
-            "surface-container-high": "#23293c",
-            "secondary-fixed-dim": "#ffb95f",
-            "surface-container-highest": "#2e3447",
-            "outline": "#86948a",
-            "on-primary-fixed": "#002113",
-            "surface-tint": "#4edea3",
-            "surface-container-low": "#151b2d",
-            "on-background": "#dce1fb",
-            "on-primary": "#003824",
-            "tertiary": "#4cd7f6",
-            "tertiary-container": "#00b2d0",
-            "primary": "#4edea3",
-            "tertiary-fixed-dim": "#4cd7f6",
-            "surface-container": "#191f31",
-            "secondary-container": "#ee9800",
-            "outline-variant": "#3c4a42",
-            "primary-container": "#10b981",
-            "on-primary-container": "#00422b",
-            "surface-variant": "#2e3447",
-            "surface-container-lowest": "#070d1f",
-            "primary-fixed-dim": "#4edea3",
-            "surface-dim": "#0c1324",
-            "on-surface": "#dce1fb",
-            "surface-bright": "#33394c",
-            "error-container": "#93000a",
-            "surface": "#0c1324",
-            "on-surface-variant": "#bbcabf",
-            "secondary": "#ffb95f",
-            "on-secondary": "#472a00",
-            "error": "#ffb4ab",
-            "primary-fixed": "#6ffbbe",
-            "background": "#0c1324"
-          },
-          spacing: {
-            "space-md": "1rem",
-            "gutter": "1rem",
-            "space-sm": "0.5rem",
-            "margin-desktop": "2rem",
-            "space-xl": "2rem",
-            "space-lg": "1.5rem",
-            "margin": "1rem",
-            "space-xs": "0.25rem"
-          },
           fontFamily: {
-            "mono-lg": ["JetBrains Mono"],
-            "headline-lg": ["Inter"],
-            "body-md": ["Inter"],
-            "label-sm": ["JetBrains Mono"],
-            "label-md": ["JetBrains Mono"],
-            "body-sm": ["Inter"],
-            "mono-sm": ["JetBrains Mono"],
-            "mono-md": ["JetBrains Mono"],
-            "headline-md": ["Inter"]
-          },
-          fontSize: {
-            "mono-lg": ["14px", { lineHeight: "20px", fontWeight: "500" }],
-            "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "600" }],
-            "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-            "label-sm": ["9px", { lineHeight: "12px", letterSpacing: "0.08em", fontWeight: "700" }],
-            "label-md": ["11px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
-            "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
-            "mono-sm": ["10px", { lineHeight: "14px", fontWeight: "400" }],
-            "mono-md": ["12px", { lineHeight: "16px", fontWeight: "500" }],
-            "headline-md": ["18px", { lineHeight: "24px", fontWeight: "600" }]
+            sans: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
           }
         }
       }
-    };
+    }
   </script>
-  <style>
-    @layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } }
-    ::-webkit-scrollbar { display: none; }
-  </style>
 </head>
-<body class="bg-surface-container-lowest text-on-surface min-h-screen selection:bg-primary-container selection:text-on-primary-container">
-  <main class="w-full min-h-screen p-margin-desktop bg-surface-container-lowest">
-    <div class="flex flex-col w-full gap-space-lg">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+  <div class="flex flex-col min-h-screen">
+    <!-- Radio Buttons de Navegación SPA -->
+    <input checked="" class="sr-only peer/kernel" id="tab-kernel" name="nav-tabs" type="radio"/>
+    <input class="sr-only peer/scheduler" id="tab-scheduler" name="nav-tabs" type="radio"/>
+    <input class="sr-only peer/memory" id="tab-memory" name="nav-tabs" type="radio"/>
+    <input class="sr-only peer/fat16" id="tab-fat16" name="nav-tabs" type="radio"/>
+    <input class="sr-only peer/alerts" id="tab-alerts" name="nav-tabs" type="radio"/>
 
-      <!-- 1. ENCABEZADO Y PANEL DE CONTROL -->
-      <header class="w-full bg-surface-container rounded-xl p-space-md shadow-xl flex flex-col xl:flex-row items-center justify-between gap-space-md">
-        <div class="flex items-center gap-space-md w-full xl:w-auto">
-          <div class="p-space-sm bg-surface-container-high rounded-lg text-primary flex items-center justify-center shadow-sm">
-            <span class="material-symbols-outlined text-headline-lg">terminal</span>
+    <!-- START: TOPBAR_NAVEGACION -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 peer-checked/kernel:[&_[for=tab-kernel]]:text-emerald-400 peer-checked/kernel:[&_[for=tab-kernel]]:border-b-2 peer-checked/kernel:[&_[for=tab-kernel]]:border-emerald-400 peer-checked/kernel:[&_[for=tab-kernel]]:font-semibold peer-checked/scheduler:[&_[for=tab-scheduler]]:text-emerald-400 peer-checked/scheduler:[&_[for=tab-scheduler]]:border-b-2 peer-checked/scheduler:[&_[for=tab-scheduler]]:border-emerald-400 peer-checked/scheduler:[&_[for=tab-scheduler]]:font-semibold peer-checked/memory:[&_[for=tab-memory]]:text-emerald-400 peer-checked/memory:[&_[for=tab-memory]]:border-b-2 peer-checked/memory:[&_[for=tab-memory]]:border-emerald-400 peer-checked/memory:[&_[for=tab-memory]]:font-semibold peer-checked/fat16:[&_[for=tab-fat16]]:text-emerald-400 peer-checked/fat16:[&_[for=tab-fat16]]:border-b-2 peer-checked/fat16:[&_[for=tab-fat16]]:border-emerald-400 peer-checked/fat16:[&_[for=tab-fat16]]:font-semibold peer-checked/alerts:[&_[for=tab-alerts]]:text-emerald-400 peer-checked/alerts:[&_[for=tab-alerts]]:border-b-2 peer-checked/alerts:[&_[for=tab-alerts]]:border-emerald-400 peer-checked/alerts:[&_[for=tab-alerts]]:font-semibold">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-8 min-w-0">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse inline-block"></span>
+            <span class="text-lg font-bold tracking-tight text-slate-100">SentinelOS</span>
           </div>
-          <div>
-            <div class="flex items-center gap-space-sm">
-              <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">SentinelOS</h1>
-              <span class="font-label-sm text-label-sm uppercase px-space-xs py-0.5 rounded bg-surface-container-highest text-primary-fixed-dim">Kernel Monitor</span>
-            </div>
-            <div class="flex items-center gap-space-xs mt-0.5">
-              <span id="conn-dot" class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              <span id="conn-status" class="font-mono-sm text-mono-sm text-on-surface-variant">Conectando a localhost:3000...</span>
-            </div>
-          </div>
+          <nav class="flex items-center gap-6 overflow-x-auto text-xs font-mono">
+            <label class="text-slate-400 hover:text-slate-200 cursor-pointer pb-1 whitespace-nowrap transition-colors" for="tab-kernel">Kernel</label>
+            <label class="text-slate-400 hover:text-slate-200 cursor-pointer pb-1 whitespace-nowrap transition-colors" for="tab-scheduler">Scheduler</label>
+            <label class="text-slate-400 hover:text-slate-200 cursor-pointer pb-1 whitespace-nowrap transition-colors" for="tab-memory">Memory</label>
+            <label class="text-slate-400 hover:text-slate-200 cursor-pointer pb-1 whitespace-nowrap transition-colors" for="tab-fat16">FAT16</label>
+            <label class="text-slate-400 hover:text-slate-200 cursor-pointer pb-1 whitespace-nowrap transition-colors flex items-center gap-1.5" for="tab-alerts">
+              <span>Alerts</span>
+              <span id="nav-alert-badge" class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">0</span>
+            </label>
+          </nav>
         </div>
 
-        <!-- Controles de Algoritmo y Ejecución -->
-        <div class="flex flex-wrap items-center justify-center gap-space-md w-full xl:w-auto">
-          <div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-space-xs rounded-lg">
-            <label class="font-mono-md text-mono-md text-on-surface-variant" for="quantum-input">Quantum (q):</label>
-            <input class="w-12 bg-surface-container text-primary font-mono-md text-mono-md text-center py-1 rounded focus:outline-none" id="quantum-input" max="8" min="1" type="number" value="2"/>
-            <div class="h-4 w-px bg-surface-variant mx-1"></div>
-            <span class="font-mono-sm text-mono-sm text-on-surface-variant uppercase">Algoritmo:</span>
-            <select class="bg-surface-container text-on-surface font-mono-sm text-mono-sm py-1 px-space-xs rounded focus:outline-none" id="algo-select">
-              <option selected value="RR">Round Robin (RR)</option>
-            </select>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="hidden md:flex items-center gap-1.5 bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-md font-mono text-xs">
+            <label for="quantum-input" class="text-slate-400">q:</label>
+            <input id="quantum-input" type="number" min="1" max="8" value="2" class="w-10 bg-transparent border-0 p-0 text-center text-emerald-400 font-semibold focus:ring-0"/>
           </div>
-          <div class="flex items-center gap-space-xs">
-            <button class="flex items-center gap-space-xs bg-primary text-on-primary font-mono-md text-mono-md font-semibold px-space-md py-2 rounded-lg shadow-md hover:bg-primary-fixed transition-colors" id="btn-run">
-              <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
-              <span>Planificar (RR)</span>
-            </button>
-            <button class="flex items-center gap-space-xs bg-surface-container-high text-on-surface-variant font-mono-md text-mono-md px-space-md py-2 rounded-lg shadow-sm hover:text-error hover:bg-surface-container-highest transition-colors" id="btn-reset">
-              <span class="material-symbols-outlined text-body-md">restart_alt</span>
-              <span>Reiniciar</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Telemetría Digital LED -->
-        <div class="flex items-center gap-space-md bg-surface-container-lowest px-space-md py-2 rounded-lg w-full xl:w-auto justify-around xl:justify-end">
-          <div class="flex flex-col text-right">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Tiempo Total</span>
-            <span class="font-mono-lg text-mono-lg text-tertiary font-bold tracking-widest" id="clock-display">0.0s</span>
-          </div>
-          <div class="h-6 w-px bg-surface-variant"></div>
-          <div class="flex flex-col text-right">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">RAM Usada</span>
-            <span class="font-mono-lg text-mono-lg text-primary font-bold" id="header-ram">--%</span>
-          </div>
-          <div class="h-6 w-px bg-surface-variant"></div>
-          <div class="flex flex-col text-right">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Alertas</span>
-            <span class="font-mono-lg text-mono-lg text-error font-bold" id="header-alerts">0</span>
-          </div>
-        </div>
-      </header>
-
-      <!-- 2. GRID PRINCIPAL DE TRES COLUMNAS (Procesos, Cola, FAT) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg w-full">
-
-        <!-- Columna 1: Formulario de Creación (POST /procesos) -->
-        <section class="lg:col-span-3 bg-surface-container rounded-xl p-space-md shadow-lg flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between pb-space-sm">
-              <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-primary text-headline-md">add_task</span>
-                <h2 class="font-headline-md text-headline-md text-on-surface">Crear Proceso</h2>
-              </div>
-              <span class="font-mono-sm text-mono-sm px-2 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant">POST /procesos</span>
-            </div>
-            <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-relaxed">
-              Inyecta un nuevo proceso en la cola del kernel y asígnale memoria RAM mediante Primer Ajuste.
-            </p>
-            <form class="flex flex-col gap-space-md mt-space-md" id="proc-create-form" onsubmit="return false;">
-              <div>
-                <label class="block font-label-md text-label-md uppercase text-on-surface-variant mb-1">PID Personalizado (Opcional)</label>
-                <div class="flex items-center bg-surface-container-lowest rounded-lg px-space-sm py-2">
-                  <span class="material-symbols-outlined text-on-surface-variant text-body-md mr-2">tag</span>
-                  <input class="w-full bg-transparent text-on-surface font-mono-md text-mono-md focus:outline-none" id="input-pid" placeholder="Auto (ej. 104)" type="number"/>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between items-center mb-1">
-                  <label class="font-label-md text-label-md uppercase text-on-surface-variant">Ráfaga CPU (Burst)</label>
-                  <span class="font-mono-sm text-mono-sm text-tertiary" id="rafaga-indicator">4 seg (80 MB RAM)</span>
-                </div>
-                <div class="flex items-center gap-space-sm bg-surface-container-lowest p-space-xs rounded-lg">
-                  <input class="w-full accent-primary h-2 bg-surface-container rounded cursor-pointer" id="input-rafaga" max="10" min="1" type="range" value="4"/>
-                  <span class="font-mono-md text-mono-md text-primary px-2 font-bold" id="range-val">4</span>
-                </div>
-              </div>
-              <div>
-                <label class="block font-label-md text-label-md uppercase text-on-surface-variant mb-1">Nivel de Prioridad</label>
-                <div class="grid grid-cols-3 gap-space-xs font-mono-sm text-mono-sm">
-                  <label class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-lowest cursor-pointer hover:bg-surface-container-high has-[:checked]:bg-surface-container-highest has-[:checked]:text-error">
-                    <input checked class="hidden" name="priority" type="radio" value="1"/>
-                    <span class="material-symbols-outlined text-body-sm">priority_high</span>
-                    <span>Alta (1)</span>
-                  </label>
-                  <label class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-lowest cursor-pointer hover:bg-surface-container-high has-[:checked]:bg-surface-container-highest has-[:checked]:text-secondary">
-                    <input class="hidden" name="priority" type="radio" value="2"/>
-                    <span class="material-symbols-outlined text-body-sm">horizontal_rule</span>
-                    <span>Media (2)</span>
-                  </label>
-                  <label class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-lowest cursor-pointer hover:bg-surface-container-high has-[:checked]:bg-surface-container-highest has-[:checked]:text-primary">
-                    <input class="hidden" name="priority" type="radio" value="3"/>
-                    <span class="material-symbols-outlined text-body-sm">arrow_downward</span>
-                    <span>Baja (3)</span>
-                  </label>
-                </div>
-              </div>
-            </form>
-          </div>
-          <button class="w-full mt-space-lg flex items-center justify-center gap-space-sm bg-primary hover:bg-primary-fixed text-on-primary font-mono-md text-mono-md font-bold py-3 rounded-lg shadow-lg transition-transform active:scale-[0.98]" id="btn-create-proc">
-            <span class="material-symbols-outlined text-body-lg">add_circle</span>
-            <span>Crear y Cargar a CPU</span>
+          <button id="btn-reset-top" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-800/70 hover:bg-slate-800 text-slate-100 font-mono text-xs transition-colors" type="button">
+            Reset Core
           </button>
-        </section>
-
-        <!-- Columna 2: Cola de Procesos (GET /procesos) -->
-        <section class="lg:col-span-3 bg-surface-container rounded-xl p-space-md shadow-lg flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between pb-space-sm">
-              <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-secondary text-headline-md">speed</span>
-                <h2 class="font-headline-md text-headline-md text-on-surface">Tabla de Procesos</h2>
-              </div>
-              <span id="proc-count-badge" class="font-mono-sm text-mono-sm px-2 py-0.5 rounded bg-surface-container-lowest text-secondary">0 Total</span>
-            </div>
-            <div id="procesos-list" class="flex flex-col gap-space-sm mt-space-sm max-h-[340px] overflow-y-auto">
-              <!-- Renderizado dinámico -->
-            </div>
-          </div>
-          <div class="bg-surface-container-lowest p-space-sm rounded-lg mt-space-md flex flex-col gap-1 font-mono-sm text-mono-sm">
-            <div class="flex justify-between text-on-surface-variant">
-              <span>ENDPOINT:</span>
-              <span class="text-tertiary">GET /procesos</span>
-            </div>
-            <div class="flex justify-between text-on-surface-variant">
-              <span>REAL-TIME SOCKET:</span>
-              <span class="text-primary font-bold">Activo</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Columna 3: Sistema de Archivos FAT (GET /archivos) -->
-        <section class="lg:col-span-6 bg-surface-container rounded-xl p-space-md shadow-lg flex flex-col justify-between">
-          <div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs pb-space-sm">
-              <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-tertiary text-headline-md">album</span>
-                <div>
-                  <h2 class="font-headline-md text-headline-md text-on-surface">Sistema de Archivos (Tabla FAT16)</h2>
-                  <span class="font-mono-sm text-mono-sm text-on-surface-variant">Clusters de 4 KB • Asignación Encadenada (GET /archivos)</span>
-                </div>
-              </div>
-              <div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-sm py-1 rounded">
-                <div class="flex items-center gap-1">
-                  <span class="w-2.5 h-2.5 rounded bg-primary"></span>
-                  <span class="font-label-sm text-label-sm text-on-surface">Ocupado</span>
-                </div>
-                <div class="flex items-center gap-1">
-                  <span class="w-2.5 h-2.5 rounded bg-surface-container-high"></span>
-                  <span class="font-label-sm text-label-sm text-on-surface-variant">Libre</span>
-                </div>
-                <div class="flex items-center gap-1">
-                  <span class="w-2.5 h-2.5 rounded bg-error"></span>
-                  <span class="font-label-sm text-label-sm text-error">Dañado</span>
-                </div>
-              </div>
-            </div>
-
-            <div id="fat-summary" class="flex justify-between items-center py-2 px-space-xs text-mono-sm font-mono-sm text-on-surface-variant">
-              <span>Cargando tabla FAT...</span>
-            </div>
-
-            <!-- Matriz de 16 Bloques FAT -->
-            <div id="fat-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-space-xs mt-space-xs select-none">
-              <!-- Renderizado dinámico -->
-            </div>
-          </div>
-
-          <!-- Cadenas de archivos FAT -->
-          <div id="fat-chains" class="mt-space-md pt-space-xs bg-surface-container-lowest p-space-sm rounded-lg flex flex-wrap gap-space-md items-center justify-between text-mono-sm font-mono-sm">
-            <!-- Renderizado dinámico -->
-          </div>
-        </section>
+          <button id="btn-run-top" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold font-mono text-xs transition-colors" type="button">
+            Run Quantum
+          </button>
+        </div>
       </div>
+    </header>
+    <!-- END: TOPBAR_NAVEGACION -->
 
-      <!-- 3. FILA INTERMEDIA: MEMORIA RAM (First Fit) Y ALERTAS DEL SISTEMA -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg w-full">
+    <!-- Contenido Principal de las 5 Vistas -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 peer-checked/kernel:[&>#vista-kernel]:block peer-checked/scheduler:[&>#vista-scheduler]:block peer-checked/memory:[&>#vista-memory]:block peer-checked/fat16:[&>#vista-fat16]:block peer-checked/alerts:[&>#vista-alerts]:block">
 
-        <!-- Memoria RAM (GET /memoria) -->
-        <section class="lg:col-span-7 bg-surface-container rounded-xl p-space-md shadow-lg flex flex-col justify-between">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs pb-space-sm">
-            <div class="flex items-center gap-space-xs">
-              <span class="material-symbols-outlined text-primary text-headline-md">memory</span>
-              <div>
-                <h2 class="font-headline-md text-headline-md text-on-surface">Gestión de Memoria RAM (Primer Ajuste / First Fit)</h2>
-                <span id="mem-summary-text" class="font-mono-sm text-mono-sm text-on-surface-variant">GET /memoria • 1024 MB Totales</span>
+      <!-- START: VISTA_KERNEL -->
+      <section class="hidden space-y-6" id="vista-kernel">
+        <!-- Banner de Estado del Sistema -->
+        <div class="bg-slate-900 border-t border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-3">
+              <h1 class="text-2xl font-bold tracking-tight text-slate-100">SentinelOS • Kernel Monitor</h1>
+              <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-mono text-[11px] font-semibold">
+                <span id="conn-badge-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="conn-status-text">CONECTANDO A LOCALHOST:3000...</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Arquitectura x86_64 • Planificador Round-Robin (Quantum: <span id="kernel-quantum-label" class="font-mono tabular-nums text-slate-100">2s</span>) • Socket.io Tiempo Real
+            </p>
+          </div>
+
+          <!-- Métricas Clave -->
+          <div class="grid grid-cols-3 gap-4 sm:gap-6">
+            <div class="bg-slate-800/70 rounded-md px-4 py-3">
+              <p class="font-mono text-[10px] text-slate-400 uppercase tracking-wider">RAM Usada</p>
+              <p id="kernel-ram-pct" class="font-mono text-xl font-semibold tabular-nums text-emerald-400 mt-1">--%</p>
+            </div>
+            <div class="bg-slate-800/70 rounded-md px-4 py-3">
+              <p class="font-mono text-[10px] text-slate-400 uppercase tracking-wider">Tiempo CPU</p>
+              <p id="clock-display" class="font-mono text-xl font-semibold tabular-nums text-sky-400 mt-1">0.0s</p>
+            </div>
+            <div class="bg-slate-800/70 rounded-md px-4 py-3">
+              <p class="font-mono text-[10px] text-slate-400 uppercase tracking-wider">Procesos</p>
+              <p id="kernel-proc-count" class="font-mono text-xl font-semibold tabular-nums text-slate-100 mt-1">00</p>
+            </div>
+          </div>
+
+          <!-- Botones de Control -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-run-kernel" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-semibold transition-colors shadow-[0_0_16px_rgba(16,185,129,0.2)]" type="button">
+              <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              Ejecutar Quantum
+            </button>
+            <button id="btn-reset-kernel" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-mono text-xs transition-colors" type="button">
+              <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+              Reiniciar Core
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen Rápido de Estado del Sistema -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <article class="bg-slate-900 border-t border-slate-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-slate-400 uppercase">CPU & Scheduler</span>
+              <span class="material-symbols-outlined text-emerald-400 text-[20px]">memory</span>
+            </div>
+            <div>
+              <p class="font-mono text-lg font-semibold tabular-nums text-slate-100">Round-Robin</p>
+              <p id="card-sched-desc" class="text-xs text-slate-400 mt-1">Cargando cola de procesos...</p>
+            </div>
+            <label class="inline-flex items-center gap-1 text-xs font-mono text-emerald-400 hover:text-emerald-300 cursor-pointer" for="tab-scheduler">
+              Ir a Scheduler <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </label>
+          </article>
+
+          <article class="bg-slate-900 border-t border-slate-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-slate-400 uppercase">Memoria RAM</span>
+              <span class="material-symbols-outlined text-sky-400 text-[20px]">sd_storage</span>
+            </div>
+            <div>
+              <p id="card-mem-title" class="font-mono text-lg font-semibold tabular-nums text-slate-100">-- / -- MB</p>
+              <p id="card-mem-desc" class="text-xs text-slate-400 mt-1">Primer Ajuste (First Fit)</p>
+            </div>
+            <label class="inline-flex items-center gap-1 text-xs font-mono text-sky-400 hover:text-sky-300 cursor-pointer" for="tab-memory">
+              Ir a Memory <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </label>
+          </article>
+
+          <article class="bg-slate-900 border-t border-slate-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-slate-400 uppercase">Disco FAT16</span>
+              <span class="material-symbols-outlined text-emerald-400 text-[20px]">hard_drive</span>
+            </div>
+            <div>
+              <p id="card-fat-title" class="font-mono text-lg font-semibold tabular-nums text-slate-100">16 Clusters</p>
+              <p id="card-fat-desc" class="text-xs text-slate-400 mt-1">Cargando tabla FAT16...</p>
+            </div>
+            <label class="inline-flex items-center gap-1 text-xs font-mono text-emerald-400 hover:text-emerald-300 cursor-pointer" for="tab-fat16">
+              Ir a FAT16 <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </label>
+          </article>
+
+          <article class="bg-slate-900 border-t border-slate-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-slate-400 uppercase">Alertas Activas</span>
+              <span class="material-symbols-outlined text-amber-400 text-[20px]">warning</span>
+            </div>
+            <div>
+              <p id="card-alert-title" class="font-mono text-lg font-semibold tabular-nums text-amber-400">00 Incidentes</p>
+              <p id="card-alert-desc" class="text-xs text-slate-400 mt-1">Analizando kernel...</p>
+            </div>
+            <label class="inline-flex items-center gap-1 text-xs font-mono text-amber-400 hover:text-amber-300 cursor-pointer" for="tab-alerts">
+              Ir a Alerts <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </label>
+          </article>
+        </div>
+      </section>
+      <!-- END: VISTA_KERNEL -->
+
+      <!-- START: VISTA_SCHEDULER -->
+      <section class="hidden" id="vista-scheduler">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Columna Izquierda (4 cols): Nuevo Proceso + Cola de Ejecución -->
+          <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- Formulario Nuevo Proceso (POST /procesos) -->
+            <section class="bg-slate-900 border-t border-slate-800 rounded-xl p-6">
+              <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-semibold text-slate-100">Nuevo proceso</h2>
+                <span class="font-mono text-[10px] text-slate-400 uppercase tracking-wider">POST /procesos</span>
               </div>
-            </div>
-            <span id="mem-frag-badge" class="font-mono-sm text-mono-sm px-2 py-1 rounded bg-surface-container-lowest text-secondary">Frag. Interna: 0 MB</span>
-          </div>
+              <form id="proc-create-form" class="space-y-5" onsubmit="return false;">
+                <fieldset class="space-y-4">
+                  <legend class="sr-only">Parámetros de creación de proceso</legend>
+                  <div>
+                    <label class="block font-mono text-[11px] text-slate-400 mb-1.5" for="input-pid">PID Personalizado (Opcional)</label>
+                    <input class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 font-mono text-xs tabular-nums text-slate-100 focus:outline-none focus:border-sky-400" id="input-pid" placeholder="Auto (ej. 104)" type="number"/>
+                  </div>
+                  <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                      <label class="block font-mono text-[11px] text-slate-400" for="input-rafaga">Ráfaga CPU • Memoria</label>
+                      <span id="rafaga-indicator" class="font-mono text-[11px] text-sky-400">4s • 80 MB RAM</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-md px-3 py-2">
+                      <input id="input-rafaga" type="range" min="1" max="10" value="4" class="w-full accent-emerald-400 h-1.5 bg-slate-800 rounded cursor-pointer"/>
+                      <span id="range-val" class="font-mono text-xs font-bold text-emerald-400 w-5 text-right">4</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="block font-mono text-[11px] text-slate-400 mb-2">Selector de Prioridad</span>
+                    <div class="grid grid-cols-3 gap-2">
+                      <label class="cursor-pointer">
+                        <input checked="" class="sr-only peer" name="priority" type="radio" value="1"/>
+                        <span class="block text-center py-2 px-2 rounded-md bg-slate-800/70 text-slate-400 font-mono text-xs peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:font-semibold transition-colors">Alta (1)</span>
+                      </label>
+                      <label class="cursor-pointer">
+                        <input class="sr-only peer" name="priority" type="radio" value="2"/>
+                        <span class="block text-center py-2 px-2 rounded-md bg-slate-800/70 text-slate-400 font-mono text-xs hover:text-slate-100 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:font-semibold transition-colors">Media (2)</span>
+                      </label>
+                      <label class="cursor-pointer">
+                        <input class="sr-only peer" name="priority" type="radio" value="3"/>
+                        <span class="block text-center py-2 px-2 rounded-md bg-slate-800/70 text-slate-400 font-mono text-xs hover:text-slate-100 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:font-semibold transition-colors">Baja (3)</span>
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
+                <button id="btn-create-proc" class="w-full py-2.5 px-4 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-semibold transition-colors" type="submit">
+                  Encolar proceso
+                </button>
+              </form>
+            </section>
 
-          <div id="memoria-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm mt-space-xs">
-            <!-- Bloques de memoria renderizados dinámicamente -->
-          </div>
-        </section>
-
-        <!-- Alertas y Anomalías del Kernel (GET /alertas) -->
-        <section class="lg:col-span-5 bg-surface-container rounded-xl p-space-md shadow-lg flex flex-col justify-between">
-          <div class="flex items-center justify-between pb-space-sm">
-            <div class="flex items-center gap-space-xs">
-              <span class="material-symbols-outlined text-error text-headline-md">warning</span>
-              <div>
-                <h2 class="font-headline-md text-headline-md text-on-surface">Auditoría & Alertas del Kernel</h2>
-                <span class="font-mono-sm text-mono-sm text-on-surface-variant">GET /alertas • Detección de Anomalías</span>
+            <!-- Cola de Ejecución (GET /procesos) -->
+            <section class="bg-slate-900 border-t border-slate-800 rounded-xl p-6 flex-1">
+              <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-semibold text-slate-100">Cola de ejecución</h2>
+                <span id="proc-count-badge" class="font-mono text-xs tabular-nums text-slate-400">0 PCB</span>
               </div>
-            </div>
-            <span id="alert-status-badge" class="font-label-sm text-label-sm uppercase px-2 py-1 rounded bg-error-container text-error">Analizando</span>
+              <div id="procesos-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                <!-- Renderizado dinámico desde GET /procesos -->
+              </div>
+            </section>
           </div>
 
-          <div id="alertas-list" class="flex flex-col gap-space-xs mt-space-xs max-h-[220px] overflow-y-auto">
-            <!-- Alertas renderizadas dinámicamente -->
-          </div>
-        </section>
-      </div>
+          <!-- Columna Derecha (8 cols): Diagrama de Gantt • CPU Timeline (POST /planificar) -->
+          <div class="lg:col-span-8 flex flex-col">
+            <figure class="bg-slate-900 border-t border-slate-800 rounded-xl p-6 flex flex-col justify-between flex-1 min-h-[420px]">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <figcaption class="text-lg font-semibold text-slate-100">Diagrama de Gantt • CPU Timeline</figcaption>
+                  <span id="gantt-clock" class="font-mono text-xs tabular-nums text-sky-400">T = 0.0s</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 mb-4">
+                  <span id="gantt-subtitle">Presiona "Run Quantum" para despachar los procesos en cola</span>
+                  <span id="gantt-order" class="text-emerald-400">Orden de finalización: --</span>
+                </div>
+              </div>
 
-      <!-- 4. DIAGRAMA DE GANTT (POST /planificar) -->
-      <footer class="w-full bg-surface-container rounded-xl p-space-md shadow-xl flex flex-col gap-space-md">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
-          <div class="flex items-center gap-space-xs">
-            <span class="material-symbols-outlined text-primary text-headline-md">timeline</span>
-            <div>
-              <h2 class="font-headline-md text-headline-md text-on-surface">Diagrama de Gantt • Planificación Round Robin</h2>
-              <span id="gantt-subtitle" class="font-mono-sm text-mono-sm text-on-surface-variant">Presiona "Planificar (RR)" para despachar los procesos en cola</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-space-sm text-mono-sm font-mono-sm">
-            <span id="gantt-order" class="text-tertiary">Orden de finalización: --</span>
+              <!-- Pista de Gantt -->
+              <div id="gantt-container" class="bg-slate-950 border border-slate-800/80 rounded-xl p-6 flex flex-col items-center justify-center text-center flex-1 overflow-x-auto">
+                <div id="gantt-empty" class="flex flex-col items-center">
+                  <div class="w-12 h-12 rounded-full bg-slate-800/70 flex items-center justify-center text-slate-400 mb-4">
+                    <span class="material-symbols-outlined text-[24px]">monitoring</span>
+                  </div>
+                  <h3 class="text-lg font-semibold text-slate-100 mb-1.5">Sin traza de ejecución activa</h3>
+                  <p class="text-xs text-slate-400 max-w-md mb-6 leading-relaxed">
+                    La línea de tiempo del planificador está en espera. Ejecute un quantum o inicie la simulación para visualizar los cambios de contexto y ráfagas de CPU.
+                  </p>
+                  <button id="btn-run-gantt" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-semibold transition-colors" type="button">
+                    <span class="material-symbols-outlined text-[18px]">play_circle</span>
+                    Iniciar simulación de CPU
+                  </button>
+                </div>
+                <div id="gantt-track" class="hidden w-full min-w-[500px] flex gap-1.5 h-16 items-stretch"></div>
+              </div>
+
+              <!-- Métricas de Planificación -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-5 border-t border-slate-800">
+                <div class="bg-slate-800/70 rounded-md p-3.5">
+                  <p class="font-mono text-[10px] text-slate-400 uppercase">Tiempo Espera Medio (WT)</p>
+                  <p class="font-mono text-lg font-semibold tabular-nums text-emerald-400 mt-1"><span id="metric-wt">0.00</span> <span class="text-xs text-slate-400">s</span></p>
+                </div>
+                <div class="bg-slate-800/70 rounded-md p-3.5">
+                  <p class="font-mono text-[10px] text-slate-400 uppercase">Tiempo Retorno Medio (TAT)</p>
+                  <p class="font-mono text-lg font-semibold tabular-nums text-sky-400 mt-1"><span id="metric-tat">0.00</span> <span class="text-xs text-slate-400">s</span></p>
+                </div>
+                <div class="bg-slate-800/70 rounded-md p-3.5">
+                  <p class="font-mono text-[10px] text-slate-400 uppercase">Conmutaciones de Contexto</p>
+                  <p class="font-mono text-lg font-semibold tabular-nums text-amber-400 mt-1"><span id="metric-switches">0</span> <span class="text-xs text-slate-400">switches</span></p>
+                </div>
+              </div>
+            </figure>
           </div>
         </div>
+      </section>
+      <!-- END: VISTA_SCHEDULER -->
 
-        <!-- Pista de Gantt Visual -->
-        <div class="relative w-full bg-surface-container-lowest p-space-sm rounded-xl overflow-x-auto">
-          <div id="gantt-track" class="min-w-[600px] flex gap-1 h-14 items-center justify-center text-mono-sm font-mono-sm text-on-surface-variant">
-            <span>Sin ejecución activa. Haz clic en "Planificar (RR)" arriba.</span>
+      <!-- START: VISTA_MEMORY -->
+      <section class="hidden space-y-6" id="vista-memory">
+        <div class="bg-slate-900 border-t border-slate-800 rounded-xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-xl font-semibold text-slate-100">Mapa de Memoria RAM (Primer Ajuste / First Fit)</h2>
+              <p id="mem-summary-text" class="text-xs font-mono text-slate-400 mt-0.5">GET /memoria • Cargando bloques...</p>
+            </div>
+            <div class="flex items-center gap-4 font-mono text-[11px]">
+              <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Asignado</span>
+              <span class="flex items-center gap-1.5 text-slate-400"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span> Libre</span>
+            </div>
+          </div>
+
+          <div id="memoria-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Renderizado dinámico desde GET /memoria -->
+          </div>
+
+          <!-- Estadísticas de Fragmentación -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-800">
+            <div class="bg-slate-800/70 rounded-md p-4">
+              <p class="font-mono text-[10px] text-slate-400 uppercase">Memoria Usada</p>
+              <p id="mem-stat-used" class="font-mono text-lg font-semibold tabular-nums text-emerald-400 mt-1">0 MB</p>
+            </div>
+            <div class="bg-slate-800/70 rounded-md p-4">
+              <p class="font-mono text-[10px] text-slate-400 uppercase">Fragmentación Interna</p>
+              <p id="mem-stat-frag" class="font-mono text-lg font-semibold tabular-nums text-amber-400 mt-1">0 MB</p>
+            </div>
+            <div class="bg-slate-800/70 rounded-md p-4">
+              <p class="font-mono text-[10px] text-slate-400 uppercase">Memoria Libre Total</p>
+              <p id="mem-stat-free" class="font-mono text-lg font-semibold tabular-nums text-sky-400 mt-1">0 MB</p>
+            </div>
           </div>
         </div>
+      </section>
+      <!-- END: VISTA_MEMORY -->
 
-        <!-- Métricas Globales de Rendimiento de Planificación -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md pt-space-xs">
-          <div class="bg-surface-container-lowest p-space-sm rounded-lg flex items-center gap-space-md">
-            <div class="p-2 bg-surface-container rounded-lg text-primary">
-              <span class="material-symbols-outlined text-headline-md">hourglass_top</span>
-            </div>
+      <!-- START: VISTA_FAT16 -->
+      <section class="hidden space-y-6" id="vista-fat16">
+        <div class="bg-slate-900 border-t border-slate-800 rounded-xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Tiempo de Espera Medio (WT)</span>
-              <p class="font-headline-md text-headline-md text-on-surface"><span id="metric-wt">0.00</span> <span class="font-mono-sm text-mono-sm text-on-surface-variant">segundos</span></p>
+              <h2 class="text-xl font-semibold text-slate-100">Sistema de Archivos (Tabla FAT16)</h2>
+              <p id="fat-summary" class="text-xs font-mono text-slate-400 mt-0.5">GET /archivos • Cargando clusters...</p>
+            </div>
+            <div class="flex items-center gap-4 font-mono text-[11px]">
+              <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Ocupado</span>
+              <span class="flex items-center gap-1.5 text-slate-400"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span> Libre</span>
+              <span class="flex items-center gap-1.5 text-rose-400"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Dañado</span>
             </div>
           </div>
-          <div class="bg-surface-container-lowest p-space-sm rounded-lg flex items-center gap-space-md">
-            <div class="p-2 bg-surface-container rounded-lg text-tertiary">
-              <span class="material-symbols-outlined text-headline-md">sync_alt</span>
-            </div>
-            <div>
-              <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Tiempo de Retorno Medio (TAT)</span>
-              <p class="font-headline-md text-headline-md text-on-surface"><span id="metric-tat">0.00</span> <span class="font-mono-sm text-mono-sm text-on-surface-variant">segundos</span></p>
-            </div>
+
+          <!-- Cuadrícula de Clusters -->
+          <div id="fat-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
+            <!-- Renderizado dinámico desde GET /archivos -->
           </div>
-          <div class="bg-surface-container-lowest p-space-sm rounded-lg flex items-center gap-space-md">
-            <div class="p-2 bg-surface-container rounded-lg text-secondary">
-              <span class="material-symbols-outlined text-headline-md">insights</span>
-            </div>
-            <div>
-              <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Conmutaciones de Contexto</span>
-              <p class="font-headline-md text-headline-md text-on-surface"><span id="metric-switches">0</span> <span class="font-mono-sm text-mono-sm text-on-surface-variant">switches</span></p>
-            </div>
+
+          <!-- Rutas de Archivos Encadenados -->
+          <div id="fat-chains" class="bg-slate-800/70 rounded-md p-4 space-y-2.5 font-mono text-xs">
+            <!-- Renderizado dinámico desde GET /archivos -->
           </div>
         </div>
-      </footer>
-    </div>
-  </main>
+      </section>
+      <!-- END: VISTA_FAT16 -->
+
+      <!-- START: VISTA_ALERTS -->
+      <section class="hidden space-y-6" id="vista-alerts">
+        <div class="bg-slate-900 border-t border-slate-800 rounded-xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-xl font-semibold text-slate-100">Auditoría y Alertas del Sistema</h2>
+              <p id="alert-general-status" class="text-xs font-mono text-slate-400 mt-0.5">GET /alertas • Analizando estado...</p>
+            </div>
+            <!-- Filtros Interactivos -->
+            <div class="flex items-center gap-2 font-mono text-xs">
+              <button data-filter="all" class="alert-filter-btn px-3 py-1.5 rounded-md bg-emerald-500 text-slate-950 font-semibold transition-colors" type="button">Todas (<span id="count-alert-all">0</span>)</button>
+              <button data-filter="Alta" class="alert-filter-btn px-3 py-1.5 rounded-md bg-slate-800/70 text-rose-400 hover:bg-slate-800 transition-colors" type="button">Críticas (<span id="count-alert-high">0</span>)</button>
+              <button data-filter="Media" class="alert-filter-btn px-3 py-1.5 rounded-md bg-slate-800/70 text-amber-400 hover:bg-slate-800 transition-colors" type="button">Advertencias (<span id="count-alert-med">0</span>)</button>
+            </div>
+          </div>
+
+          <div id="alertas-list" class="space-y-4">
+            <!-- Renderizado dinámico desde GET /alertas -->
+          </div>
+        </div>
+      </section>
+      <!-- END: VISTA_ALERTS -->
+
+    </main>
+  </div>
 
   <script>
     const API_URL = window.location.origin;
     const socket = io(API_URL);
 
-    // Actualizar slider de ráfaga
+    let cachedAlerts = [];
+    let currentAlertFilter = 'all';
+
+    // Slider de ráfaga y memoria
     const slider = document.getElementById('input-rafaga');
     const displayVal = document.getElementById('range-val');
     const indicator = document.getElementById('rafaga-indicator');
@@ -394,24 +402,34 @@
     slider.addEventListener('input', (e) => {
       const val = e.target.value;
       displayVal.textContent = val;
-      indicator.textContent = `${val} seg (${val * 20} MB RAM)`;
+      indicator.textContent = `${val}s • ${val * 20} MB RAM`;
+    });
+
+    // Sincronizar etiqueta de quantum en Kernel
+    const quantumInput = document.getElementById('quantum-input');
+    quantumInput.addEventListener('input', (e) => {
+      document.getElementById('kernel-quantum-label').textContent = `${e.target.value || 2}s`;
     });
 
     // Conexión Socket.io
     socket.on('connect', () => {
-      document.getElementById('conn-dot').className = 'w-2 h-2 rounded-full bg-primary animate-pulse';
-      document.getElementById('conn-status').textContent = 'Kernel v2.4 Conectado • Socket.io en tiempo real';
+      document.getElementById('conn-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-[0_0_10px_rgba(52,211,153,0.6)]';
+      document.getElementById('conn-badge').className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold';
+      document.getElementById('conn-badge-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      document.getElementById('conn-status-text').textContent = 'KERNEL V2.4 CONECTADO • SOCKET.IO ACTIVO';
     });
 
     socket.on('disconnect', () => {
-      document.getElementById('conn-dot').className = 'w-2 h-2 rounded-full bg-error';
-      document.getElementById('conn-status').textContent = 'Desconectado del servidor (Revisa npm run dev)';
+      document.getElementById('conn-dot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500 inline-block';
+      document.getElementById('conn-badge').className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-mono text-[11px] font-semibold';
+      document.getElementById('conn-badge-dot').className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+      document.getElementById('conn-status-text').textContent = 'DESCONECTADO DEL SERVIDOR';
     });
 
     socket.on('procesos:actualizados', () => cargarTodo());
     socket.on('planificacion', (data) => renderGantt(data));
 
-    // Cargar todos los módulos del backend
+    // Cargar todos los módulos
     async function cargarTodo() {
       await Promise.all([
         cargarProcesos(),
@@ -425,26 +443,41 @@
     async function cargarProcesos() {
       const res = await fetch(`${API_URL}/procesos`);
       const lista = await res.json();
-      document.getElementById('proc-count-badge').textContent = `${lista.length} Total`;
+
+      document.getElementById('proc-count-badge').textContent = `${lista.length} PCB`;
+      document.getElementById('kernel-proc-count').textContent = String(lista.length).padStart(2, '0');
+
+      const activos = lista.filter(p => p.estado !== 'Terminado').length;
+      document.getElementById('card-sched-desc').textContent = `${activos} activos en cola • ${lista.length} PCBs totales`;
 
       const container = document.getElementById('procesos-list');
       container.innerHTML = lista.map(p => {
-        const badgeColor =
-          p.estado === 'Terminado' ? 'text-primary bg-surface-container' :
-          p.estado === 'Bloqueado' ? 'text-error bg-error-container/30' :
-          'text-secondary bg-surface-container-lowest';
+        const isDone = p.estado === 'Terminado';
+        const isBlocked = p.estado === 'Bloqueado';
+
+        const badgeClass = isDone
+          ? 'bg-emerald-500/15 text-emerald-400'
+          : isBlocked
+          ? 'bg-rose-500/20 text-rose-400'
+          : 'bg-sky-400/15 text-sky-400 border border-sky-400/20';
+
+        const dotClass = isDone
+          ? 'bg-emerald-400'
+          : isBlocked
+          ? 'bg-rose-400'
+          : 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]';
 
         return `
-          <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col gap-1 border border-surface-variant/30">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-md text-mono-md text-on-surface font-bold">PID ${p.pid}</span>
-              <span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded uppercase font-bold ${badgeColor}">${p.estado}</span>
+          <article class="bg-slate-800/60 rounded-md p-3.5 flex items-center justify-between">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs tabular-nums text-slate-100 font-semibold">PID ${p.pid}</span>
+                <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase ${badgeClass}">${p.estado}</span>
+              </div>
+              <p class="font-mono text-[11px] tabular-nums text-slate-400">Prioridad: ${p.prioridad} • Ráfaga: ${p.rafaga}s</p>
             </div>
-            <div class="flex justify-between items-center text-mono-sm font-mono-sm text-on-surface-variant pt-1">
-              <span>Prioridad: <strong class="text-on-surface">${p.prioridad}</strong></span>
-              <span>Ráfaga: <strong class="text-tertiary">${p.rafaga}s</strong></span>
-            </div>
-          </div>
+            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+          </article>
         `;
       }).join('');
     }
@@ -455,27 +488,31 @@
       const data = await res.json();
 
       const pct = Math.round((data.resumen.usadaMB / data.resumen.totalMB) * 100);
-      document.getElementById('header-ram').textContent = `${pct}%`;
+      document.getElementById('kernel-ram-pct').textContent = `${pct}%`;
+      document.getElementById('card-mem-title').textContent = `${data.resumen.usadaMB} / ${data.resumen.totalMB} MB`;
+      document.getElementById('card-mem-desc').textContent = `Libre: ${data.resumen.libreMB} MB • Frag: ${data.resumen.fragmentacionInternaMB} MB`;
+
       document.getElementById('mem-summary-text').textContent =
-        `Usada: ${data.resumen.usadaMB} MB / ${data.resumen.totalMB} MB • Libre: ${data.resumen.libreMB} MB`;
-      document.getElementById('mem-frag-badge').textContent =
-        `Frag. Interna: ${data.resumen.fragmentacionInternaMB} MB`;
+        `GET /memoria • Usada: ${data.resumen.usadaMB} MB / ${data.resumen.totalMB} MB • Libre: ${data.resumen.libreMB} MB`;
+      document.getElementById('mem-stat-used').textContent = `${data.resumen.usadaMB} MB (${pct}%)`;
+      document.getElementById('mem-stat-frag').textContent = `${data.resumen.fragmentacionInternaMB} MB`;
+      document.getElementById('mem-stat-free').textContent = `${data.resumen.libreMB} MB`;
 
       const grid = document.getElementById('memoria-grid');
       grid.innerHTML = data.bloques.map(b => {
         const ocupado = b.estado === 'Ocupado';
         return `
-          <div class="${ocupado ? 'bg-surface-container-high border-primary/40' : 'bg-surface-container-lowest opacity-70 border-surface-variant/20'} border rounded-lg p-space-sm flex flex-col justify-between">
+          <div class="${ocupado ? 'bg-emerald-500/15 border border-emerald-500/25' : 'bg-slate-800/70'} rounded-md p-4">
             <div class="flex justify-between items-center">
-              <span class="font-mono-sm text-mono-sm text-on-surface-variant">Bloque #${b.id}</span>
-              <span class="font-label-sm text-label-sm ${ocupado ? 'text-primary' : 'text-outline'} uppercase">${b.estado}</span>
+              <span class="font-mono text-[11px] tabular-nums ${ocupado ? 'text-emerald-400' : 'text-slate-400'}">BLOQUE #${b.id}</span>
+              <span class="font-mono text-[10px] uppercase ${ocupado ? 'text-emerald-400' : 'text-slate-500'}">${b.estado}</span>
             </div>
-            <div class="my-1 font-mono-md text-mono-md font-bold ${ocupado ? 'text-on-surface' : 'text-outline'}">
-              ${ocupado ? `PID ${b.pidAsignado} (${b.usoMB}/${b.tamanoMB} MB)` : `Libre (${b.tamanoMB} MB)`}
-            </div>
-            <div class="font-mono-sm text-mono-sm text-secondary">
-              ${ocupado ? `Frag: ${b.fragmentacionInternaMB} MB` : 'Disponible'}
-            </div>
+            <span class="block font-mono text-sm font-semibold ${ocupado ? 'text-slate-100' : 'text-slate-300'} mt-1.5">
+              ${ocupado ? `PID ${b.pidAsignado} (${b.usoMB}/${b.tamanoMB} MB)` : `LIBRE (${b.tamanoMB} MB)`}
+            </span>
+            <span class="block font-mono text-xs tabular-nums ${ocupado ? 'text-amber-400' : 'text-slate-400'} mt-1">
+              ${ocupado ? `Frag. Interna: ${b.fragmentacionInternaMB} MB` : 'Disponible para First Fit'}
+            </span>
           </div>
         `;
       }).join('');
@@ -486,40 +523,41 @@
       const res = await fetch(`${API_URL}/archivos`);
       const data = await res.json();
 
-      document.getElementById('fat-summary').innerHTML = `
-        <span>Total: ${data.resumen.totalBloques} Bloques (${data.tamanoBloqueKB}KB c/u)</span>
-        <span class="text-primary">${data.resumen.ocupados} Ocupados</span>
-        <span class="text-on-surface">${data.resumen.libres} Libres</span>
-        <span class="text-error">${data.resumen.danados} Dañado</span>
-      `;
+      document.getElementById('card-fat-title').textContent = `${data.resumen.totalBloques} Clusters`;
+      document.getElementById('card-fat-desc').textContent = `${data.resumen.ocupados} ocupados • ${data.resumen.danados} dañados`;
+
+      document.getElementById('fat-summary').textContent =
+        `GET /archivos • ${data.resumen.totalBloques} Bloques (${data.tamanoBloqueKB}KB c/u) • ${data.resumen.ocupados} Ocupados • ${data.resumen.libres} Libres • ${data.resumen.danados} Dañados`;
 
       document.getElementById('fat-grid').innerHTML = data.tablaFAT.map(b => {
         if (b.estado === 'Libre') {
           return `
-            <div class="h-14 bg-surface-container-lowest rounded-lg p-1.5 flex flex-col justify-between opacity-60">
-              <span class="font-mono-sm text-mono-sm text-outline">${String(b.bloque).padStart(2, '0')}</span>
-              <span class="font-mono-sm text-mono-sm text-outline-variant">null</span>
+            <div class="bg-slate-800/70 rounded-md p-3 text-center">
+              <span class="block font-mono text-xs tabular-nums text-slate-400">0x${String(b.bloque).padStart(2, '0')}</span>
+              <span class="block font-mono text-xs text-slate-500 mt-1">FREE</span>
             </div>
           `;
         }
         const isDamaged = b.estado === 'Dañado';
         return `
-          <div class="h-14 ${isDamaged ? 'bg-error-container/40 border border-error' : 'bg-surface-container-high'} rounded-lg p-1.5 flex flex-col justify-between">
-            <div class="flex justify-between items-center">
-              <span class="font-mono-sm text-mono-sm text-on-surface-variant">${String(b.bloque).padStart(2, '0')}</span>
-              <span class="font-label-sm text-label-sm ${isDamaged ? 'text-error' : 'text-primary'} font-bold truncate max-w-[45px]">${b.archivo.split('.')[0]}</span>
+          <div class="${isDamaged ? 'bg-rose-500/20 border border-rose-500/30' : 'bg-emerald-500/15 border border-emerald-500/20'} rounded-md p-3 text-center">
+            <div class="flex items-center justify-between text-[10px] font-mono">
+              <span class="${isDamaged ? 'text-rose-400' : 'text-emerald-400'}">0x${String(b.bloque).padStart(2, '0')}</span>
+              <span class="text-slate-400 truncate max-w-[48px]">${b.archivo.split('.')[0]}</span>
             </div>
-            <div class="font-mono-sm text-mono-sm ${b.siguiente === 'EOF' || isDamaged ? 'text-error font-bold' : 'text-tertiary'}">
-              ${b.siguiente === 'EOF' ? 'EOF (-1)' : `→ ${String(b.siguiente).padStart(2, '0')}`}
-            </div>
+            <span class="block font-mono text-xs ${isDamaged ? 'text-rose-400 font-semibold' : 'text-slate-100'} mt-1.5">
+              ${b.siguiente === 'EOF' ? 'EOF' : `→${String(b.siguiente).padStart(2, '0')}`}
+            </span>
           </div>
         `;
       }).join('');
 
       document.getElementById('fat-chains').innerHTML = data.archivos.map(a => `
-        <div class="flex items-center gap-1.5">
-          <span class="${a.integridad === 'Corrupto' ? 'text-error' : 'text-primary'} font-bold">${a.nombre}:</span>
-          <span class="text-on-surface-variant">${a.cadenaBloques.join(' → ')} [${a.integridad}]</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-slate-100 font-semibold">${a.nombre}</span>
+          <span class="tabular-nums ${a.integridad === 'Corrupto' ? 'text-rose-400 font-semibold' : 'text-emerald-400'}">
+            ${a.cadenaBloques.join(' → ')} [${a.integridad}]
+          </span>
         </div>
       `).join('');
     }
@@ -529,27 +567,77 @@
       const res = await fetch(`${API_URL}/alertas`);
       const data = await res.json();
 
-      document.getElementById('header-alerts').textContent = data.totalAlertas;
-      document.getElementById('alert-status-badge').textContent = data.estadoGeneral;
+      cachedAlerts = data.alertas || [];
+      const highCount = cachedAlerts.filter(a => a.severidad === 'Alta').length;
+      const medCount = cachedAlerts.filter(a => a.severidad !== 'Alta').length;
 
-      document.getElementById('alertas-list').innerHTML = data.alertas.map(a => `
-        <div class="bg-surface-container-lowest p-space-sm rounded-lg border-l-4 ${a.severidad === 'Alta' ? 'border-error' : 'border-secondary'} flex flex-col gap-0.5">
-          <div class="flex justify-between items-center">
-            <span class="font-mono-sm text-mono-sm font-bold ${a.severidad === 'Alta' ? 'text-error' : 'text-secondary'}">[${a.modulo.toUpperCase()}] ${a.titulo}</span>
-            <span class="font-label-sm text-label-sm text-on-surface-variant">${a.severidad}</span>
-          </div>
-          <p class="font-body-sm text-body-sm text-on-surface-variant">${a.descripcion}</p>
-        </div>
-      `).join('');
+      document.getElementById('nav-alert-badge').textContent = data.totalAlertas;
+      document.getElementById('card-alert-title').textContent = `${String(data.totalAlertas).padStart(2, '0')} Incidentes`;
+      document.getElementById('card-alert-desc').textContent = `Estado: ${data.estadoGeneral}`;
+      document.getElementById('alert-general-status').textContent = `GET /alertas • Estado General: ${data.estadoGeneral}`;
+
+      document.getElementById('count-alert-all').textContent = data.totalAlertas;
+      document.getElementById('count-alert-high').textContent = highCount;
+      document.getElementById('count-alert-med').textContent = medCount;
+
+      renderAlertas();
     }
+
+    function renderAlertas() {
+      const filtered = cachedAlerts.filter(a => {
+        if (currentAlertFilter === 'all') return true;
+        if (currentAlertFilter === 'Alta') return a.severidad === 'Alta';
+        return a.severidad !== 'Alta';
+      });
+
+      const container = document.getElementById('alertas-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs font-mono text-slate-400 py-4">No hay alertas en esta categoría.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(a => {
+        const isHigh = a.severidad === 'Alta';
+        return `
+          <article class="${isHigh ? 'bg-rose-500/10 border-rose-500' : 'bg-amber-500/10 border-amber-500'} border-l-4 rounded-r-xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 ${isHigh ? 'text-rose-400' : 'text-amber-400'}">
+                <span class="material-symbols-outlined text-[20px]">${isHigh ? 'error' : 'warning'}</span>
+                <h3 class="font-mono text-xs font-semibold uppercase tracking-wider">[${a.modulo.toUpperCase()}] ${a.titulo}</h3>
+              </div>
+              <span class="font-mono text-[10px] uppercase text-slate-400">Severidad: ${a.severidad}</span>
+            </div>
+            <p class="text-sm text-slate-300 max-w-prose leading-relaxed">${a.descripcion}</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.alert-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentAlertFilter = btn.dataset.filter;
+        document.querySelectorAll('.alert-filter-btn').forEach(b => {
+          b.className = 'alert-filter-btn px-3 py-1.5 rounded-md bg-slate-800/70 text-slate-300 hover:bg-slate-800 transition-colors';
+        });
+        btn.className = 'alert-filter-btn px-3 py-1.5 rounded-md bg-emerald-500 text-slate-950 font-semibold transition-colors';
+        renderAlertas();
+      });
+    });
 
     // 5. Renderizar Diagrama de Gantt
     function renderGantt(data) {
-      const colores = ['bg-primary/25 text-primary', 'bg-tertiary/25 text-tertiary', 'bg-secondary/25 text-secondary'];
+      const colores = [
+        'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300',
+        'bg-sky-400/20 border border-sky-400/40 text-sky-300',
+        'bg-amber-400/20 border border-amber-400/40 text-amber-300'
+      ];
       const pidColorMap = {};
       let colorIdx = 0;
 
+      document.getElementById('gantt-empty').classList.add('hidden');
       const track = document.getElementById('gantt-track');
+      track.classList.remove('hidden');
+
       track.innerHTML = data.gantt.map(b => {
         if (!pidColorMap[b.pid]) {
           pidColorMap[b.pid] = colores[colorIdx % colores.length];
@@ -557,15 +645,16 @@
         }
         const duracion = b.fin - b.inicio;
         return `
-          <div style="flex: ${duracion}" class="h-12 ${pidColorMap[b.pid]} rounded flex flex-col items-center justify-center font-mono-md text-mono-md font-bold px-2">
+          <div style="flex: ${duracion}" class="${pidColorMap[b.pid]} rounded-md flex flex-col items-center justify-center font-mono text-xs font-semibold px-2">
             <span>PID ${b.pid}</span>
-            <span class="font-mono-sm text-mono-sm opacity-80">${b.inicio}s - ${b.fin}s</span>
+            <span class="text-[10px] opacity-80">${b.inicio}s - ${b.fin}s</span>
           </div>
         `;
       }).join('');
 
       const tiempoFinal = data.gantt[data.gantt.length - 1]?.fin || 0;
       document.getElementById('clock-display').textContent = `${tiempoFinal.toFixed(1)}s`;
+      document.getElementById('gantt-clock').textContent = `T = ${tiempoFinal.toFixed(1)}s`;
       document.getElementById('gantt-subtitle').textContent = `Algoritmo: ${data.algoritmo} • Quantum = ${data.quantum}s`;
       document.getElementById('gantt-order').textContent = `Orden de finalización: ${data.orden_finalizacion.join(' → ')}`;
       document.getElementById('metric-wt').textContent = data.promedio_espera;
@@ -573,7 +662,7 @@
       document.getElementById('metric-switches').textContent = Math.max(0, data.gantt.length - 1);
     }
 
-    // Eventos de botones
+    // POST /procesos
     document.getElementById('btn-create-proc').addEventListener('click', async () => {
       const pidInput = document.getElementById('input-pid').value;
       const rafaga = Number(document.getElementById('input-rafaga').value);
@@ -597,7 +686,8 @@
       }
     });
 
-    document.getElementById('btn-run').addEventListener('click', async () => {
+    // POST /planificar
+    async function ejecutarPlanificacion() {
       const quantum = Number(document.getElementById('quantum-input').value) || 2;
       const res = await fetch(`${API_URL}/planificar`, {
         method: 'POST',
@@ -608,24 +698,37 @@
       const data = await res.json();
       if (res.ok) {
         renderGantt(data);
+        document.getElementById('tab-scheduler').checked = true;
         await cargarTodo();
       } else {
-        alert(data.error || 'No hay procesos listos/nuevos para planificar. Presiona Reiniciar.');
+        alert(data.error || 'No hay procesos listos/nuevos para planificar. Presiona Reset Core.');
       }
-    });
+    }
 
-    document.getElementById('btn-reset').addEventListener('click', async () => {
+    // POST /reiniciar
+    async function reiniciarSistema() {
       await fetch(`${API_URL}/reiniciar`, { method: 'POST' });
       document.getElementById('clock-display').textContent = '0.0s';
-      document.getElementById('gantt-track').innerHTML = '<span>Sistema reiniciado. Haz clic en "Planificar (RR)" para ejecutar.</span>';
+      document.getElementById('gantt-clock').textContent = 'T = 0.0s';
+      document.getElementById('gantt-track').classList.add('hidden');
+      document.getElementById('gantt-track').innerHTML = '';
+      document.getElementById('gantt-empty').classList.remove('hidden');
+      document.getElementById('gantt-subtitle').textContent = 'Sistema reiniciado. Presiona "Run Quantum" para ejecutar.';
       document.getElementById('gantt-order').textContent = 'Orden de finalización: --';
       document.getElementById('metric-wt').textContent = '0.00';
       document.getElementById('metric-tat').textContent = '0.00';
       document.getElementById('metric-switches').textContent = '0';
       await cargarTodo();
-    });
+    }
 
-    // Carga inicial al abrir la página
+    document.getElementById('btn-run-top').addEventListener('click', ejecutarPlanificacion);
+    document.getElementById('btn-run-kernel').addEventListener('click', ejecutarPlanificacion);
+    document.getElementById('btn-run-gantt').addEventListener('click', ejecutarPlanificacion);
+
+    document.getElementById('btn-reset-top').addEventListener('click', reiniciarSistema);
+    document.getElementById('btn-reset-kernel').addEventListener('click', reiniciarSistema);
+
+    // Carga inicial
     cargarTodo();
   </script>
 </body>
